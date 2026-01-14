@@ -200,7 +200,12 @@ chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
     // Check for a pattern match
     const match = rules.find((r) => r.regexp.test(changeInfo.url));
     if (match) {
-      addTabToGroup(tab, match.groupName, match.color);
+      let nameTemplate = match.groupName;
+      const m = changeInfo.url.match(match.regexp);
+      if (m) {
+        nameTemplate = nameTemplate.replace(/\$(\d+)/g, (_, idx) => m[idx] || '');
+      }
+      addTabToGroup(tab, nameTemplate, match.color);
     }
   }
 });

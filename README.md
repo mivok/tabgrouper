@@ -24,6 +24,13 @@ Here are some examples of rules:
 ||unnamed.example.com ""
 ```
 
+Or using regular expressions and be able to name your tabs:
+
+```
+/https:\/\/www\.website\.com\/path\/(.*?)\// P$1 green
+/https:\/\/www\.website\.com\/other\/(.*?)\something// P$1 red
+```
+
 The first example groups all google web pages (anything at google.com) in a tab
 group called "Google" and colors the tab group grey.
 
