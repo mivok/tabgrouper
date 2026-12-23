@@ -141,7 +141,7 @@ function addTabToGroup(tab, groupName, groupColor) {
 }
 
 // Load options/rules
-chrome.storage.sync.get(null, (result) => {
+const syncLoaded = chrome.storage.sync.get(null).then((result) => {
   Object.keys(result).forEach((key) => {
     if (key === 'rules') {
       parseRules(result.rules);
@@ -153,9 +153,13 @@ chrome.storage.sync.get(null, (result) => {
 });
 
 // Load the extension enabled/disabled state
-chrome.storage.local.get('disabled', (result) => {
+const localLoaded = chrome.storage.local.get('disabled').then((result) => {
   options.disabled = result.disabled;
 });
+
+// Chrome stops the service worker when it is idle and restarts it to deliver
+// an event, so event handlers must wait for this before using rules/options.
+const settingsLoaded = Promise.all([syncLoaded, localLoaded]);
 
 // Update options/rules if they are changed (e.g. through the options page)
 chrome.storage.onChanged.addListener((changes) => {
@@ -176,16 +180,19 @@ chrome.runtime.onStartup.addListener(() => {
   chrome.storage.local.set({ log: [] });
 });
 
-chrome.action.onClicked.addListener(() => {
+chrome.action.onClicked.addListener(async () => {
+  await settingsLoaded;
   chrome.action.setBadgeText({ text: options.disabled ? '' : 'Off' });
   // The event handler above will set the options hash automatically, so we
   // just need to update local storage
   chrome.storage.local.set({ disabled: !options.disabled });
 });
 
-chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+chrome.tabs.onUpdated.addListener(async (_tabId, changeInfo, tab) => {
   // Look for if the URL changed
   if (changeInfo.url) {
+    await settingsLoaded;
+
     // Skip if the extension is disabled
     if (options.disabled) { return; }
 
